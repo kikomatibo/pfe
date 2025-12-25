@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:14.5-alpine
+    container_name: wfm-postgres
+    environment:
+      POSTGRES_DB: wfm_db
+      POSTGRES_USER: wfm_user
+      POSTGRES_PASSWORD: wfm_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../        # parent folder of infrastructure
+      dockerfile: infrastructure/docker-images/backend.Dockerfile
+    image: wfm-backend:latest
+    container_name: wfm-backend
+    depends_on:
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/wfm_db
+      SPRING_DATASOURCE_USERNAME: wfm_user
+      SPRING_DATASOURCE_PASSWORD: wfm_pass
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../        # parent folder of infrastructure
+      dockerfile: infrastructure/docker-images/frontend.Dockerfile
+    image: wfm-frontend:latest
+    container_name: wfm-frontend
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
